@@ -5,15 +5,18 @@ Minimal Rust/WASI backend for File Browser Lite. See the
 
 ## Build From Source
 
-Build the frontend before compiling the WASI component:
+Build the frontend before compiling the WASI component. Releases use the
+pinned Rust 1.98.1, Node.js 24.24.0, and pnpm 10.30.3 toolchains:
 
 ```bash
 cd frontend
-corepack pnpm install --frozen-lockfile
+corepack pnpm install --frozen-lockfile --ignore-scripts
 FILEBROWSER_LITE_WASI=1 corepack pnpm exec vite build
+cd ..
+python3 scripts/collect-frontend-notices.py
 
-cd ../filebrowser-lite-wasi
-cargo build --target=wasm32-wasip2 --release
+cd filebrowser-lite-wasi
+cargo build --locked --target=wasm32-wasip2 --release
 ```
 
 To force a fresh WASI rebuild, run `cargo clean` before `cargo build`.
