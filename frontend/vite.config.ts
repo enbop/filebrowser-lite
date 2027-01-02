@@ -68,7 +68,10 @@ export default defineConfig(({ command }) => {
       plugins,
       resolve,
       base: "/",
-      build,
+      build: {
+        ...build,
+        license: { fileName: "THIRD_PARTY_FRONTEND_LICENSES.md" },
+      },
     };
   }
 

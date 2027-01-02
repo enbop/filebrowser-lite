@@ -68,3 +68,28 @@ source builds and implementation notes.
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE).
+
+## Release assets
+
+The `lite-v*` release workflow uses Rust 1.98.1, Node.js 24.24.0 and pnpm
+10.30.3, with both lockfiles enforced. It verifies the reviewed runtime and
+frontend notices, checks the target-filtered Cargo graph and confirms that
+all nonempty frontend build files are embedded unchanged in the WASM.
+
+- `filebrowser-lite-wasi.wasm` and `.wasm.sha256` (existing asset names).
+- `LICENSE`: the project license.
+- `filebrowser-lite-wasi-notices.zip`: project, runtime, and frontend notices.
+- `filebrowser-lite-wasi-provenance.json`: source commit, toolchains, target
+  dependency resolution, asset and lockfile digests.
+- `filebrowser-lite-wasi-release.sha256`: checksums for the above assets.
+
+Verify with `sha256sum --check filebrowser-lite-wasi-release.sha256`.
+The Rust dependency inventory is conservative, not an exact linked-binary SBOM.
+The frontend license report and supplemental notes are also available from the
+embedded server at `/THIRD_PARTY_FRONTEND_LICENSES.md` and
+`/THIRD_PARTY_FRONTEND_NOTICES.md`, with this project's license at
+`/FILEBROWSER_LICENSE.txt`.
+
+This software is based in part on the work of the Independent JPEG Group.
+When dependencies, fonts or toolchain change, review the notice archive and
+frontend notice inputs before creating a release.

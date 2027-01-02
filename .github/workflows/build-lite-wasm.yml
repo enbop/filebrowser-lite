@@ -7,7 +7,7 @@ on:
       - "lite-v*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-lite-wasm:
@@ -16,57 +16,90 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
-          version: 10
+          version: 10.30.3
           run_install: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "24"
+          node-version: "24.24.0"
           cache: "pnpm"
           cache-dependency-path: frontend/pnpm-lock.yaml
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
+          toolchain: 1.98.1
           targets: wasm32-wasip2
 
       - name: Install frontend dependencies
         working-directory: frontend
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Build lite frontend dist
         working-directory: frontend
         run: FILEBROWSER_LITE_WASI=1 pnpm exec vite build
 
+      - name: Collect frontend redistribution notices
+        run: python3 scripts/collect-frontend-notices.py
+
+      - name: Run backend tests
+        working-directory: filebrowser-lite-wasi
+        run: cargo test --locked
+
       - name: Build WASM backend
         working-directory: filebrowser-lite-wasi
-        run: cargo build --target=wasm32-wasip2 --release
+        run: cargo build --locked --target=wasm32-wasip2 --release
 
       - name: Prepare release assets
         run: |
-          cp filebrowser-lite-wasi/target/wasm32-wasip2/release/filebrowser-lite-wasi.wasm ./filebrowser-lite-wasi.wasm
-          sha256sum ./filebrowser-lite-wasi.wasm > ./filebrowser-lite-wasi.wasm.sha256
+          python3 scripts/prepare_release.py
+          sha256sum --check filebrowser-lite-wasi-release.sha256
 
       - name: Upload workflow artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: filebrowser-lite-wasm
+          if-no-files-found: error
           path: |
             filebrowser-lite-wasi.wasm
             filebrowser-lite-wasi.wasm.sha256
+            filebrowser-lite-wasi-notices.zip
+            filebrowser-lite-wasi-provenance.json
+            filebrowser-lite-wasi-release.sha256
             LICENSE
 
-      - name: Publish release assets
-        if: startsWith(github.ref, 'refs/tags/lite-v')
-        uses: softprops/action-gh-release@v2
+  publish:
+    name: Publish release assets
+    if: startsWith(github.ref, 'refs/tags/lite-v')
+    needs: build-lite-wasm
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified workflow artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
+          name: filebrowser-lite-wasm
+
+      - name: Verify downloaded checksums
+        run: sha256sum --check filebrowser-lite-wasi-release.sha256
+
+      - name: Publish release assets
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          fail_on_unmatched_files: true
           files: |
             filebrowser-lite-wasi.wasm
             filebrowser-lite-wasi.wasm.sha256
+            filebrowser-lite-wasi-notices.zip
+            filebrowser-lite-wasi-provenance.json
+            filebrowser-lite-wasi-release.sha256
             LICENSE
